@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>影刀 RPA 触发器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 550px;
+            width: 100%;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc3545;
+        }
+        .status-dot.connected {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+        select, input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+            width: auto;
+            margin-left: 10px;
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+        .result.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+        .result.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            display: block;
+        }
+        .steps {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 13px;
+            color: #1565c0;
+        }
+        .steps h3 {
+            margin-bottom: 10px;
+        }
+        .steps ol {
+            padding-left: 20px;
+        }
+        .steps li {
+            margin-bottom: 8px;
+        }
+        .tips {
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 13px;
+            color: #856404;
+        }
+        .tips h3 {
+            margin-bottom: 10px;
+        }
+        .tips ul {
+            padding-left: 20px;
+        }
+        .tips li {
+            margin-bottom: 5px;
+        }
+        .folder-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #666;
+            word-break: break-all;
+        }
+        .flow-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .flow-input-group input {
+            flex: 1;
+        }
+        .flow-list {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #666;
+            text-align: left;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .flow-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .flow-item:last-child {
+            border-bottom: none;
+        }
+        .flow-item-name {
+            flex: 1;
+        }
+        .flow-item-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 2px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .flow-item-btn:hover {
+            background: #c82333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 影刀 RPA 触发器</h1>
+        <p class="subtitle">通过网页触发本地影刀流程</p>
+
+        <div class="status-bar">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">正在检测本地服务...</span>
+        </div>
+
+        <div class="form-group">
+            <label>选择流程</label>
+            <div class="flow-input-group">
+                <select id="flowSelect">
+                    <!-- 动态添加流程选项 -->
+                </select>
+                <button class="btn btn-small" onclick="showAddFlow()">+ 新增</button>
+            </div>
+        </div>
+
+        <div class="form-group" id="addFlowGroup" style="display: none;">
+            <label>新增流程</label>
+            <div class="flow-input-group">
+                <input type="text" id="newFlowName" placeholder="输入新流程名称">
+                <button class="btn btn-small" onclick="addNewFlow()">添加</button>
+                <button class="btn btn-small btn-danger" onclick="hideAddFlow()">取消</button>
+            </div>
+        </div>
+
+        <div class="flow-list" id="flowList" style="display: none;">
+            <strong>已保存的流程：</strong>
+            <div id="flowListContent"></div>
+        </div>
+
+        <div class="form-group">
+            <label>参数（可选）</label>
+            <textarea id="params" placeholder='{"url": "https://example.com"}'></textarea>
+        </div>
+
+        <button class="btn" id="triggerBtn" onclick="triggerFlow()" disabled>
+            🚀 触发流程
+        </button>
+
+        <div class="result" id="result"></div>
+
+        <div class="folder-info" id="folderInfo" style="display: none;">
+            <strong>触发目录：</strong><span id="folderPath"></span>
+        </div>
+
+        <div class="steps">
+            <h3>📋 使用步骤</h3>
+            <ol>
+                <li>下载并运行 <code>setup-local.bat</code> 安装本地服务</li>
+                <li>启动本地服务：双击"启动服务.bat"</li>
+                <li>在影刀中设置<strong>文件监听触发器</strong></li>
+                <li>选择流程，点击"触发流程"</li>
+            </ol>
+        </div>
+
+        <div class="tips">
+            <h3>⚠️ 注意事项</h3>
+            <ul>
+                <li>需要先运行本地服务</li>
+                <li>影刀需要配置文件监听触发器</li>
+                <li>触发文件会自动写入预设目录</li>
+                <li>流程列表保存在浏览器本地存储中</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const LOCAL_API = 'http://localhost:3001';
+        const STORAGE_KEY = 'yindao_flows';
+
+        // 默认流程
+        const defaultFlows = [
+            { name: 'PDD-自动上架', value: 'PDD-自动上架-[Z]通用版]' }
+        ];
+
+        // 获取保存的流程列表
+        function getFlows() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    return JSON.parse(saved);
+                } catch (e) {
+                    return [...defaultFlows];
+                }
+            }
+            return [...defaultFlows];
+        }
+
+        // 保存流程列表
+        function saveFlows(flows) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(flows));
+        }
+
+        // 更新流程下拉列表
+        function updateFlowSelect() {
+            const flows = getFlows();
+            const select = document.getElementById('flowSelect');
+
+            // 清空现有选项
+            select.innerHTML = '';
+
+            // 添加流程选项
+            flows.forEach(flow => {
+                const option = document.createElement('option');
+                option.value = flow.value;
+                option.textContent = flow.name;
+                select.appendChild(option);
+            });
+
+            // 添加自定义选项
+            const customOption = document.createElement('option');
+            customOption.value = 'custom';
+            customOption.textContent = '自定义流程...';
+            select.appendChild(customOption);
+
+            // 更新流程列表显示
+            updateFlowList();
+        }
+
+        // 更新流程列表显示
+        function updateFlowList() {
+            const flows = getFlows();
+            const flowList = document.getElementById('flowList');
+            const flowListContent = document.getElementById('flowListContent');
+
+            if (flows.length === 0) {
+                flowList.style.display = 'none';
+                return;
+            }
+
+            flowList.style.display = 'block';
+            flowListContent.innerHTML = '';
+
+            flows.forEach((flow, index) => {
+                const item = document.createElement('div');
+                item.className = 'flow-item';
+                item.innerHTML = `
+                    <span class="flow-item-name">${flow.name}</span>
+                    <button class="flow-item-btn" onclick="deleteFlow(${index})">删除</button>
+                `;
+                flowListContent.appendChild(item);
+            });
+        }
+
+        // 显示新增流程输入框
+        function showAddFlow() {
+            document.getElementById('addFlowGroup').style.display = 'block';
+            document.getElementById('newFlowName').focus();
+        }
+
+        // 隐藏新增流程输入框
+        function hideAddFlow() {
+            document.getElementById('addFlowGroup').style.display = 'none';
+            document.getElementById('newFlowName').value = '';
+        }
+
+        // 添加新流程
+        function addNewFlow() {
+            const nameInput = document.getElementById('newFlowName');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                showResult('请输入流程名称', 'error');
+                return;
+            }
+
+            // 检查是否已存在
+            const flows = getFlows();
+            if (flows.some(f => f.name === name || f.value === name)) {
+                showResult('流程名称已存在', 'error');
+                return;
+            }
+
+            // 添加新流程
+            flows.push({ name: name, value: name });
+            saveFlows(flows);
+
+            // 更新界面
+            updateFlowSelect();
+
+            // 选择新添加的流程
+            document.getElementById('flowSelect').value = name;
+
+            // 隐藏输入框
+            hideAddFlow();
+
+            showResult(`✅ 流程 "${name}" 已添加`, 'success');
+        }
+
+        // 删除流程
+        function deleteFlow(index) {
+            const flows = getFlows();
+            const deleted = flows.splice(index, 1);
+            saveFlows(flows);
+
+            // 更新界面
+            updateFlowSelect();
+
+            showResult(`✅ 流程 "${deleted[0].name}" 已删除`, 'info');
+        }
+
+        // 显示结果
+        function showResult(message, type) {
+            const result = document.getElementById('result');
+            result.textContent = message;
+            result.className = `result ${type}`;
+        }
+
+        // 检测本地服务
+        async function checkLocalService() {
+            try {
+                const response = await fetch(`${LOCAL_API}/api/health`, {
+                    signal: AbortSignal.timeout(3000)
+                });
+                const data = await response.json();
+
+                if (data.status === 'ok') {
+                    // 更新状态
+                    const statusDot = document.getElementById('statusDot');
+                    const statusText = document.getElementById('statusText');
+                    const folderInfo = document.getElementById('folderInfo');
+                    const folderPath = document.getElementById('folderPath');
+                    const triggerBtn = document.getElementById('triggerBtn');
+
+                    statusDot.classList.add('connected');
+                    statusText.textContent = '本地服务已就绪';
+                    folderInfo.style.display = 'block';
+                    folderPath.textContent = data.triggerDir;
+                    triggerBtn.disabled = false;
+
+                    return true;
+                }
+            } catch (error) {
+                const statusDot = document.getElementById('statusDot');
+                const statusText = document.getElementById('statusText');
+
+                statusDot.classList.remove('connected');
+                statusText.textContent = '本地服务未运行';
+
+                showResult('请先运行本地服务：node trigger-local.js', 'error');
+                return false;
+            }
+        }
+
+        // 触发流程
+        async function triggerFlow() {
+            // 获取流程名称
+            const flowSelect = document.getElementById('flowSelect');
+            let flowName = flowSelect.value;
+
+            if (flowName === 'custom') {
+                showResult('请先新增一个流程', 'error');
+                return;
+            }
+
+            // 解析参数
+            const paramsInput = document.getElementById('params');
+            let flowParams = {};
+            if (paramsInput.value.trim()) {
+                try {
+                    flowParams = JSON.parse(paramsInput.value);
+                } catch (e) {
+                    showResult('参数格式错误，请输入有效的JSON', 'error');
+                    return;
+                }
+            }
+
+            // 禁用按钮
+            const btn = document.getElementById('triggerBtn');
+            btn.disabled = true;
+            btn.textContent = '触发中...';
+
+            try {
+                const response = await fetch(`${LOCAL_API}/api/trigger`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        flow: flowName,
+                        params: flowParams
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showResult(`✅ 流程已触发！文件：${data.file}`, 'success');
+                } else {
+                    showResult('❌ 触发失败：' + data.message, 'error');
+                }
+
+            } catch (error) {
+                showResult('❌ 无法连接本地服务，请确保已运行 trigger-local.js', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🚀 触发流程';
+            }
+        }
+
+        // 页面加载时初始化
+        window.addEventListener('load', () => {
+            // 初始化流程列表
+            updateFlowSelect();
+
+            // 检测本地服务
+            checkLocalService();
+        });
+    </script>
+</body>
+</html>

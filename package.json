@@ -1,0 +1,15 @@
+{
+  "name": "yindao-trigger",
+  "version": "1.0.0",
+  "description": "影刀 RPA 触发器 - 通过网页触发本地影刀流程",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
